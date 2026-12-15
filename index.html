@@ -563,6 +563,28 @@
         </div>
 
         <div class="glass padded">
+          <div class="section-title" style="margin:0 0 14px">Haptics</div>
+          <div class="setting">
+            <div class="info">
+              <div class="name">Haptic Feedback</div>
+              <div class="desc">Vibration feedback on button taps</div>
+            </div>
+            <div class="toggle" id="toggleHaptics"></div>
+          </div>
+          <div class="setting">
+            <div class="info">
+              <div class="name">Haptic Mode</div>
+              <div class="desc">Rich, minimal, or off</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="seg-btn haptic-mode-btn active" data-mode="rich">Rich</button>
+              <button class="seg-btn haptic-mode-btn" data-mode="minimal">Minimal</button>
+              <button class="seg-btn haptic-mode-btn" data-mode="off">Off</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass padded">
           <div class="section-title" style="margin:0 0 14px">Categories</div>
           <div class="setting">
             <div class="info">
@@ -806,7 +828,9 @@
       theme: 'system',
       currency: DEF_CURRENCY,
       transactions: [],
-      customCategories: { income: [], expense: [] }
+      customCategories: { income: [], expense: [] },
+      hapticsEnabled: true,
+      hapticMode: 'rich'
     };
 
     let currentType = 'income';
@@ -852,6 +876,8 @@
             state.transactions = parsed.transactions;
             if (parsed.customCategories) state.customCategories = parsed.customCategories;
             if (parsed.autoUpdateCheck !== undefined) state.autoUpdateCheck = parsed.autoUpdateCheck;
+            if (parsed.hapticsEnabled !== undefined) state.hapticsEnabled = parsed.hapticsEnabled;
+            if (parsed.hapticMode !== undefined) state.hapticMode = parsed.hapticMode;
           }
         }
       } catch (e) { console.error('Load error', e); }
@@ -862,7 +888,36 @@
 
     /* ============ Haptics ============ */
     function haptic(pattern = 10) {
-      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+      if (!state.hapticsEnabled) return;
+      try {
+        if (!navigator.vibrate) return;
+        if (state.hapticMode === 'minimal') {
+          navigator.vibrate(10);
+        } else if (state.hapticMode === 'off') {
+          return;
+        } else {
+          // Rich haptics - varied patterns for iOS and flagship Android
+          if (Array.isArray(pattern)) {
+            navigator.vibrate(pattern);
+          } else if (pattern === 'light') {
+            navigator.vibrate([5, 30, 5]);
+          } else if (pattern === 'medium') {
+            navigator.vibrate([10, 50, 10]);
+          } else if (pattern === 'heavy') {
+            navigator.vibrate([20, 80, 20]);
+          } else if (pattern === 'success') {
+            navigator.vibrate([10, 50, 10, 50, 30]);
+          } else if (pattern === 'warning') {
+            navigator.vibrate([20, 40, 20, 40, 60]);
+          } else if (pattern === 'error') {
+            navigator.vibrate([40, 80, 40, 80, 100]);
+          } else if (pattern === 'selection') {
+            navigator.vibrate(8);
+          } else {
+            navigator.vibrate(pattern);
+          }
+        }
+      } catch (e) {}
     }
 
     /* ============ Currency formatting ============ */
@@ -1320,7 +1375,7 @@
       });
     });
 
-    closeAdd.addEventListener('click', closeAddSheet);
+    closeAdd.addEventListener('click', () => { haptic('light'); closeAddSheet(); });
     addOverlay.addEventListener('click', (e) => { if (e.target === addOverlay) closeAddSheet(); });
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAddSheet(); });
@@ -1343,17 +1398,20 @@
         updateNerdsStats();
       }
     }
-    document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => showSection(n.dataset.section)));
-    document.getElementById('openAdd').addEventListener('click', openAdd);
-    document.getElementById('fab').addEventListener('click', openAdd);
-    document.getElementById('openTx').addEventListener('click', () => showSection('tx'));
-    document.getElementById('viewAllTx').addEventListener('click', () => showSection('tx'));
-    document.getElementById('menuBtn').addEventListener('click', () => showSection('settings'));
+    document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => {
+      haptic('selection');
+      showSection(n.dataset.section);
+    }));
+    document.getElementById('openAdd').addEventListener('click', () => { haptic('light'); openAdd(); });
+    document.getElementById('fab').addEventListener('click', () => { haptic('light'); openAdd(); });
+    document.getElementById('openTx').addEventListener('click', () => { haptic('light'); showSection('tx'); });
+    document.getElementById('viewAllTx').addEventListener('click', () => { haptic('light'); showSection('tx'); });
+    document.getElementById('menuBtn').addEventListener('click', () => { haptic('light'); showSection('settings'); });
 
     /* filters */
-    document.getElementById('filterAll').addEventListener('click', () => { currentFilter='all'; setFilterActive('filterAll'); render(); });
-    document.getElementById('filterInc').addEventListener('click', () => { currentFilter='income'; setFilterActive('filterInc'); render(); });
-    document.getElementById('filterExp').addEventListener('click', () => { currentFilter='expense'; setFilterActive('filterExp'); render(); });
+    document.getElementById('filterAll').addEventListener('click', () => { haptic('light'); currentFilter='all'; setFilterActive('filterAll'); render(); });
+    document.getElementById('filterInc').addEventListener('click', () => { haptic('light'); currentFilter='income'; setFilterActive('filterInc'); render(); });
+    document.getElementById('filterExp').addEventListener('click', () => { haptic('light'); currentFilter='expense'; setFilterActive('filterExp'); render(); });
     function setFilterActive(activeId) {
       ['filterAll','filterInc','filterExp'].forEach(id => {
         const b = document.getElementById(id);
@@ -1450,7 +1508,7 @@
       haptic([10, 30]);
     });
 
-    btnForceRefresh.addEventListener('click', async () => {
+    btnForceRefresh.addEventListener('click', async () => { haptic('light');
       hideUpdateToast();
       if ('caches' in window) {
         try {
@@ -1469,8 +1527,37 @@
       autoUpdateToggle.classList.toggle('on', isOn);
       state.autoUpdateCheck = isOn;
       save();
-      haptic(10);
+      haptic('selection');
     });
+
+    /* ============ Haptics Settings ============ */
+    const hapticsToggle = document.getElementById('toggleHaptics');
+    const hapticModeBtns = document.querySelectorAll('.haptic-mode-btn');
+
+    function updateHapticsUI() {
+      hapticsToggle.classList.toggle('on', state.hapticsEnabled);
+      hapticModeBtns.forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.hapticMode);
+        b.style.opacity = (!state.hapticsEnabled || b.dataset.mode === 'off') ? '0.5' : '1';
+      });
+    }
+
+    hapticsToggle.addEventListener('click', () => {
+      state.hapticsEnabled = !state.hapticsEnabled;
+      save();
+      updateHapticsUI();
+      if (state.hapticsEnabled) haptic('selection');
+    });
+
+    hapticModeBtns.forEach(b => b.addEventListener('click', () => {
+      state.hapticMode = b.dataset.mode;
+      save();
+      updateHapticsUI();
+      if (state.hapticsEnabled && state.hapticMode !== 'off') haptic('selection');
+    }));
+
+    // Initialize haptics UI state
+    updateHapticsUI();
 
     /* ============ Custom Category Dialog ============ */
     const catOverlay = document.getElementById('catOverlay');
@@ -1543,8 +1630,8 @@
       });
     }
 
-    btnManageCats.addEventListener('click', openCatDialog);
-    closeCat.addEventListener('click', closeCatDialog);
+    btnManageCats.addEventListener('click', () => { haptic('light'); openCatDialog(); });
+    closeCat.addEventListener('click', () => { haptic('light'); closeCatDialog(); });
     catOverlay.addEventListener('click', (e) => { if (e.target === catOverlay) closeCatDialog(); });
     btnAddCat.addEventListener('click', () => {
       const name = newCatName.value.trim();
@@ -1575,7 +1662,7 @@
       haptic([10, 20, 10]);
     }
 
-    document.getElementById('btnBackup').addEventListener('click', () => {
+    document.getElementById('btnBackup').addEventListener('click', () => { haptic('light');
       const payload = {
         version: state.version,
         exportedAt: new Date().toISOString(),
@@ -1613,7 +1700,7 @@
     });
 
     /* ============ CSV Import / Export ============ */
-    document.getElementById('btnExportCsv').addEventListener('click', () => {
+    document.getElementById('btnExportCsv').addEventListener('click', () => { haptic('light');
       const headers = ['id','date','type','category','amount','note','createdAt'];
       const esc = v => String(v == null ? '' : v).replace(/"/g, '""');
       const rows = state.transactions.map(t => headers.map(h => `"${esc(t[h])}"`).join(','));
