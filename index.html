@@ -560,6 +560,24 @@
           </div>
         </div>
 
+        <div class="glass padded">
+          <div class="section-title" style="margin:0 0 14px">App Updates</div>
+          <div class="setting">
+            <div class="info">
+              <div class="name">Auto-check for updates</div>
+              <div class="desc">Check GitHub Pages for new versions on load</div>
+            </div>
+            <div class="toggle" id="toggleAutoUpdate"></div>
+          </div>
+          <div class="setting">
+            <div class="info">
+              <div class="name">Force Refresh Now</div>
+              <div class="desc">Clear cache and reload to get latest version</div>
+            </div>
+            <button class="btn btn-ghost" id="btnForceRefresh" type="button">Refresh</button>
+          </div>
+        </div>
+
         <div class="glass padded danger-zone">
           <div class="section-title" style="margin:0 0 14px">Database</div>
           <div class="setting">
@@ -682,6 +700,12 @@
       </div>
     </div>
 
+    <!-- Update toast -->
+    <div id="update-toast" style="position: fixed; bottom: 100px; left: 50%; transform: translate(-50%, 120px); background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 12px 18px; border-radius: 14px; box-shadow: var(--shadow-lg); z-index: 200; display: none; align-items: center; gap: 12px; font-size: 0.88rem; font-weight: 800; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: transform 0.3s ease;">
+      <div>New version available</div>
+      <button class="btn btn-primary" id="btnUpdateNow" style="margin-left: auto; padding: 8px 14px; font-size: 0.8rem;">Update</button>
+    </div>
+
     <!-- Install toast -->
     <div id="install-toast">
       <div>Install LKR Budget?</div>
@@ -744,6 +768,7 @@
             state.currency = parsed.currency || DEF_CURRENCY;
             state.transactions = parsed.transactions;
             if (parsed.customCategories) state.customCategories = parsed.customCategories;
+            if (parsed.autoUpdateCheck !== undefined) state.autoUpdateCheck = parsed.autoUpdateCheck;
           }
         }
       } catch (e) { console.error('Load error', e); }
@@ -1269,6 +1294,90 @@
     currencySel.value = state.currency;
     currencySel.addEventListener('change', () => { state.currency = currencySel.value; save(); render(); haptic(10); });
 
+    /* ============ App Updates ============ */
+    let swRegistration = null;
+    let waitingWorker = null;
+    const autoUpdateToggle = document.getElementById('toggleAutoUpdate');
+    const btnForceRefresh = document.getElementById('btnForceRefresh');
+    const updateToast = document.getElementById('update-toast');
+    const btnUpdateNow = document.getElementById('btnUpdateNow');
+
+    function initUpdates() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        swRegistration = reg;
+        console.log('SW registered', reg.scope);
+
+        // Restore saved preference (default true)
+        const auto = state.autoUpdateCheck !== undefined ? state.autoUpdateCheck : true;
+        autoUpdateToggle.classList.toggle('on', auto);
+
+        if (auto) {
+          setTimeout(() => reg.update(), 1000);
+        }
+
+        reg.addEventListener('updatefound', () => {
+          const installingWorker = reg.installing;
+          if (!installingWorker) return;
+          installingWorker.addEventListener('statechange', () => {
+            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              waitingWorker = installingWorker;
+              showUpdateToast();
+            }
+          });
+        });
+      }).catch(err => console.log('SW registration failed', err));
+
+      // When new SW takes over, reload to activate
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        location.reload();
+      });
+    }
+
+    function showUpdateToast() {
+      updateToast.style.display = 'flex';
+      // small animation nudge
+      requestAnimationFrame(() => {
+        updateToast.style.transform = 'translate(-50%, 0)';
+      });
+      haptic(10);
+    }
+
+    function hideUpdateToast() {
+      updateToast.style.transform = 'translate(-50%, 120px)';
+      setTimeout(() => { updateToast.style.display = 'none'; }, 300);
+    }
+
+    btnUpdateNow.addEventListener('click', () => {
+      hideUpdateToast();
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      haptic([10, 30]);
+    });
+
+    btnForceRefresh.addEventListener('click', () => {
+      hideUpdateToast();
+      if ('caches' in window) {
+        caches.keys().then(keys => {
+          keys.forEach(key => caches.delete(key));
+        });
+      }
+      if (swRegistration) {
+        swRegistration.unregister().then(() => {
+          location.reload();
+        });
+      } else {
+        location.reload();
+      }
+    });
+
+    autoUpdateToggle.addEventListener('click', () => {
+      const isOn = !autoUpdateToggle.classList.contains('on');
+      autoUpdateToggle.classList.toggle('on', isOn);
+      state.autoUpdateCheck = isOn;
+      save();
+      haptic(10);
+    });
+
     /* ============ Custom Category Dialog ============ */
     const catOverlay = document.getElementById('catOverlay');
     const closeCat = document.getElementById('closeCat');
@@ -1506,12 +1615,8 @@
       installToast.classList.remove('show');
     });
 
-    /* ============ Service Worker ============ */
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').then(reg => {
-        console.log('SW registered', reg.scope);
-      }).catch(err => console.log('SW registration failed', err));
-    }
+    /* ============ Service Worker / Updates ============ */
+    initUpdates();
 
     /* ============ Boot ============ */
     load();

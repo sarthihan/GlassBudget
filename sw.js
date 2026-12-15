@@ -1,5 +1,5 @@
 // LKR Budget — Service Worker
-const CACHE_NAME = 'lkr-budget-v1';
+const CACHE_NAME = 'lkr-budget-v2';
 const SHELL_URLs = [
   './',
   './index.html',
@@ -29,4 +29,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request))
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
