@@ -270,7 +270,28 @@
     }
     #fab:active { transform: scale(0.92); }
 
-    /* ============ Modal / Sheet ============ */
+    /* ============ Charts Section ============ */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      min-height: 260px;
+      display: flex; flex-direction: column;
+    }
+    .chart-card .chart-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .chart-card .chart-title { font-weight:800; font-size:0.9rem; color:var(--text); }
+    .chart-card .chart-sub { font-size:0.75rem; color:var(--text-muted); }
+    .chart-wrap { flex:1; position:relative; width:100%; }
+    .chart-wrap canvas { width:100% !important; height:100% !important; display:block; }
+
+    /* ============ Custom Category Dialog ============ */
     .overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
       z-index: 100; display: none; align-items: flex-end; justify-content: center;
@@ -303,11 +324,17 @@
     .cat-btn {
       background: var(--glass); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px 8px; font-size: 0.75rem; font-weight: 900; color: var(--text-dim);
-      display: flex; flex-direction: column; align-items: center; gap: 6px; transition: var(--transition);
+      display: flex; flex-direction: column; align-items: center; gap: 6px; transition: var(--transition); position:relative;
     }
     .cat-btn .emoji { font-size: 1.35rem; line-height: 1; }
     .cat-btn.active { border-color: var(--primary); color: var(--primary); background: var(--primary-glow); box-shadow: 0 0 20px var(--primary-glow); }
     .cat-btn:active { transform: translateY(-1px); }
+    .cat-del {
+      position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:50%;
+      background:rgba(255,95,109,0.15); color:var(--expense); font-size:0.75rem; font-weight:900;
+      display:grid; place-items:center; opacity:0; transition:var(--transition); line-height:1;
+    }
+    .cat-btn.custom:hover .cat-del, .cat-btn.custom:focus-within .cat-del { opacity:1; }
 
     .btn {
       border-radius: 14px; padding: 14px; font-size: 0.95rem; font-weight: 900;
@@ -424,6 +451,27 @@
           </div>
         </div>
 
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-head">
+              <div class="chart-title">Income vs Expense</div>
+              <div class="chart-sub">This month</div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartDonut" height="220"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <div class="chart-title">Spending by Category</div>
+              <div class="chart-sub">Expenses</div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartBar" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+
         <div class="section-title"><span>Recent Activity</span><span class="view-all" id="viewAllTx">View all →</span></div>
         <div class="tx-list" id="recentList"></div>
       </section>
@@ -439,6 +487,34 @@
           </div>
         </div>
         <div class="tx-list" id="txList"></div>
+      </section>
+
+      <!-- Charts -->
+      <section id="charts">
+        <div class="section-title">Spending Trends</div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-head">
+              <div class="chart-title">Monthly Trend</div>
+              <div class="chart-sub">Last 6 months</div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartLine" height="260"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <div class="chart-title">Income by Source</div>
+              <div class="chart-sub">All time</div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartPieInc" height="260"></canvas>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:10px 0;">
+          Charts are drawn from your LocalStorage data. Add transactions to see updates.
+        </div>
       </section>
 
       <!-- Settings -->
@@ -470,6 +546,17 @@
                 <option value="INR">INR — Indian Rupee (₹)</option>
               </select>
             </div>
+          </div>
+        </div>
+
+        <div class="glass padded">
+          <div class="section-title" style="margin:0 0 14px">Categories</div>
+          <div class="setting">
+            <div class="info">
+              <div class="name">Manage Categories</div>
+              <div class="desc">Add custom income &amp; expense categories</div>
+            </div>
+            <button class="btn btn-ghost" id="btnManageCats">Manage</button>
           </div>
         </div>
 
@@ -522,6 +609,7 @@
     <nav id="bottom-nav">
       <div class="nav-item active" data-section="dash"><div class="icon">🏠</div><div>Home</div></div>
       <div class="nav-item" data-section="tx"><div class="icon">📜</div><div>Activity</div></div>
+      <div class="nav-item" data-section="charts"><div class="icon">📊</div><div>Charts</div></div>
       <div class="nav-item" data-section="settings"><div class="icon">⚙️</div><div>Settings</div></div>
     </nav>
 
@@ -565,6 +653,35 @@
       </div>
     </div>
 
+    <!-- Custom Category Dialog -->
+    <div class="overlay" id="catOverlay">
+      <div class="sheet" style="border-radius:26px 26px 0 0;">
+        <div class="sheet-header">
+          <h2>Manage Categories</h2>
+          <div class="close-sheet" id="closeCat">✕</div>
+        </div>
+        <div class="sheet-body">
+          <div class="field full">
+            <label>Add New Category</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="newCatName" placeholder="Category name" />
+              <select id="newCatType" style="padding:12px 14px;font-size:0.95rem">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+              <button class="btn btn-primary" id="btnAddCat">Add</button>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:6px">Tap an emoji below to assign it to your new category</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="emojiPicker"></div>
+          <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:12px;">
+            <div style="font-weight:800;font-size:0.85rem;color:var(--text);margin-bottom:8px">Custom Categories</div>
+            <div id="customCatsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Install toast -->
     <div id="install-toast">
       <div>Install LKR Budget?</div>
@@ -581,12 +698,14 @@
       version: 1,
       theme: 'system',
       currency: DEF_CURRENCY,
-      transactions: []
+      transactions: [],
+      customCategories: { income: [], expense: [] }
     };
 
     let currentType = 'income';
     let selectedCat = null;
     let currentFilter = 'all';
+    let selectedEmoji = '🏷️';
 
     const CATS = {
       income: [
@@ -611,6 +730,8 @@
       ]
     };
 
+    const EMOJIS = ['🏷️','🍎','🥪','🍕','☕','🚕','🚌','🏥','🎓','📚','👕','🎮','🎬','💡','💧','📱','💻','🏠','🏨','✈️','🎁','💊','🛒','🍱','🚗','📈','💼','🎂','🐾','🎄'];
+
     /* ============ Storage ============ */
     function load() {
       try {
@@ -622,6 +743,7 @@
             state.theme = parsed.theme || 'system';
             state.currency = parsed.currency || DEF_CURRENCY;
             state.transactions = parsed.transactions;
+            if (parsed.customCategories) state.customCategories = parsed.customCategories;
           }
         }
       } catch (e) { console.error('Load error', e); }
@@ -668,6 +790,19 @@
     systemMedia.addEventListener('change', () => {
       if (state.theme === 'system') applyTheme();
     });
+
+    /* ============ Categories helpers ============ */
+    function getCats(type) {
+      const defaults = CATS[type] || [];
+      const custom = state.customCategories[type] || [];
+      return [...defaults, ...custom];
+    }
+    function isCustom(key) { return String(key).startsWith('custom_'); }
+    function catEmoji(t) {
+      const arr = getCats(t.type);
+      const c = arr.find(x => x.key === t.category);
+      return c ? c.emoji : '•';
+    }
 
     /* ============ Transactions Logic ============ */
     function addTransaction(tx) {
@@ -758,13 +893,240 @@
       };
       renderList(document.getElementById('recentList'), 5);
       renderList(document.getElementById('txList'));
-    }
-    function catEmoji(t) {
-      const arr = CATS[t.type];
-      const c = arr.find(x => x.key === t.category);
-      return c ? c.emoji : '•';
+      renderCharts();
     }
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+
+    /* ============ Charts (Canvas API, no external libs) ============ */
+    function getCtx(id) {
+      const c = document.getElementById(id);
+      return c ? c.getContext('2d') : null;
+    }
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#000';
+    }
+    function clearCanvas(c) {
+      const ctx = c.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      c.width = rect.width * dpr;
+      c.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      return ctx;
+    }
+
+    function renderCharts() {
+      // Donut: income vs expense (this month)
+      const c1 = document.getElementById('chartDonut');
+      if (c1) {
+        const ctx = clearCanvas(c1);
+        const { inc, exp, bal } = totals();
+        drawDonut(ctx, c1.clientWidth, c1.clientHeight, inc, exp, bal);
+      }
+      // Bar: expense categories
+      const c2 = document.getElementById('chartBar');
+      if (c2) {
+        const ctx = clearCanvas(c2);
+        drawBarChart(ctx, c2.clientWidth, c2.clientHeight, 'expense');
+      }
+      // Line: monthly trend
+      const c3 = document.getElementById('chartLine');
+      if (c3) {
+        const ctx = clearCanvas(c3);
+        drawLineChart(ctx, c3.clientWidth, c3.clientHeight);
+      }
+      // Pie: income by source
+      const c4 = document.getElementById('chartPieInc');
+      if (c4) {
+        const ctx = clearCanvas(c4);
+        drawPieChart(ctx, c4.clientWidth, c4.clientHeight, 'income');
+      }
+    }
+
+    function drawDonut(ctx, w, h, inc, exp, bal) {
+      const total = inc + exp;
+      const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 16;
+      const lineW = 14;
+      const incColor = cssVar('--income');
+      const expColor = cssVar('--expense');
+      const ringColor = 'rgba(255,255,255,0.07)';
+      const textColor = cssVar('--text');
+      const muted = cssVar('--text-muted');
+
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.lineWidth = lineW; ctx.strokeStyle = ringColor; ctx.lineCap = 'round'; ctx.stroke();
+
+      if (total > 0) {
+        const start = -Math.PI/2;
+        const incEnd = start + (inc/total) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, start, incEnd);
+        ctx.lineWidth = lineW; ctx.strokeStyle = incColor; ctx.lineCap = 'round'; ctx.stroke();
+
+        const expEnd = incEnd + (exp/total) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, incEnd, expEnd);
+        ctx.lineWidth = lineW; ctx.strokeStyle = expColor; ctx.lineCap = 'round'; ctx.stroke();
+      }
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Balance', cx, cy - 10);
+      ctx.fillStyle = muted;
+      ctx.font = '13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(fmtMoney(bal), cx, cy + 10);
+      ctx.fillStyle = textColor;
+      ctx.font = '11px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`+${fmtMoney(inc)}  −${fmtMoney(exp)}`, cx, cy + 28);
+    }
+
+    function drawBarChart(ctx, w, h, type) {
+      const groups = {};
+      state.transactions.filter(t => t.type === type).forEach(t => {
+        groups[t.category] = (groups[t.category] || 0) + t.amount;
+      });
+      const items = Object.entries(groups).sort((a,b) => b[1]-a[1]).slice(0, 6);
+      if (items.length === 0) {
+        ctx.fillStyle = cssVar('--text-muted');
+        ctx.font = '14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data', w/2, h/2);
+        return;
+      }
+      const max = Math.max(...items.map(([,v]) => v));
+      const pad = 40, bottom = h - 40, left = 40, right = w - 20;
+      const barW = (right - left) / items.length * 0.55;
+      const gap = (right - left) / items.length * 0.45;
+
+      ctx.fillStyle = cssVar('--text-muted');
+      ctx.font = '11px system-ui';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtMoney(max), left - 8, bottom - 8);
+
+      ctx.fillStyle = cssVar('--text-faint');
+      ctx.font = '10px system-ui';
+      ctx.fillText('0', left - 8, bottom + 4);
+
+      items.forEach(([cat, val], i) => {
+        const x = left + i * (barW + gap) + gap/2;
+        const barH = (bottom - 50) * (val / max);
+        const color = type === 'expense' ? cssVar('--expense') : cssVar('--income');
+        const grad = ctx.createLinearGradient(x, bottom - barH, x, bottom);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(255,255,255,0.06)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x, bottom - barH, barW, barH, 6) : ctx.rect(x, bottom - barH, barW, barH);
+        ctx.fill();
+
+        ctx.fillStyle = cssVar('--text-dim');
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(cat, x + barW/2, bottom + 16, barW + 10);
+        ctx.fillStyle = cssVar('--text');
+        ctx.font = '12px system-ui';
+        ctx.fillText(fmtMoney(val), x + barW/2, bottom - barH - 10);
+      });
+    }
+
+    function drawLineChart(ctx, w, h) {
+      const months = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'));
+      }
+      const incByMonth = {}, expByMonth = {};
+      state.transactions.forEach(t => {
+        const m = t.date.slice(0,7);
+        if (!months.includes(m)) return;
+        if (t.type === 'income') incByMonth[m] = (incByMonth[m]||0) + t.amount;
+        else expByMonth[m] = (expByMonth[m]||0) + t.amount;
+      });
+      const allVals = months.map(m => incByMonth[m]||0 + (expByMonth[m]||0));
+      const max = Math.max(...allVals, 1);
+      const pad = 50, bottom = h - 40, top = 20, left = 40, right = w - 20;
+      const stepX = (right - left) / (months.length - 1 || 1);
+
+      const incColor = cssVar('--income');
+      const expColor = cssVar('--expense');
+
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const y = bottom - (bottom - top) * (i/3);
+        ctx.moveTo(left, y); ctx.lineTo(right, y);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1; ctx.stroke();
+
+      function linePath(values, color) {
+        ctx.beginPath();
+        months.forEach((m, i) => {
+          const x = left + i * stepX;
+          const y = bottom - (bottom - top) * ((values[m]||0) / max);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+        months.forEach((m, i) => {
+          const x = left + i * stepX;
+          const y = bottom - (bottom - top) * ((values[m]||0) / max);
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI*2); ctx.fillStyle = color; ctx.fill();
+        });
+      }
+      linePath(incByMonth, incColor);
+      linePath(expByMonth, expColor);
+
+      months.forEach((m, i) => {
+        const x = left + i * stepX;
+        const label = new Date(m + '-01').toLocaleDateString(undefined, {month:'short'});
+        ctx.fillStyle = cssVar('--text-muted');
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, bottom + 18);
+      });
+      ctx.fillStyle = cssVar('--text-dim');
+      ctx.font = '11px system-ui';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtMoney(max), left - 8, top + 4);
+    }
+
+    function drawPieChart(ctx, w, h, type) {
+      const groups = {};
+      state.transactions.filter(t => t.type === type).forEach(t => {
+        groups[t.category] = (groups[t.category] || 0) + t.amount;
+      });
+      const items = Object.entries(groups);
+      const total = items.reduce((s,[,v]) => s + v, 0);
+      if (total === 0) {
+        ctx.fillStyle = cssVar('--text-muted');
+        ctx.font = '14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data', w/2, h/2);
+        return;
+      }
+      const cx = w/2, cy = h/2 - 10, r = Math.min(w,h)/2 - 30;
+      let start = -Math.PI/2;
+      items.forEach(([cat, val]) => {
+        const sweep = (val/total) * Math.PI * 2;
+        const color = type === 'expense' ? cssVar('--expense') : cssVar('--income');
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0.35)');
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + sweep); ctx.closePath();
+        ctx.fillStyle = grad; ctx.fill();
+        const mid = start + sweep/2;
+        const lx = cx + Math.cos(mid) * (r - 22);
+        const ly = cy + Math.sin(mid) * (r - 22);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(fmtMoney(val), lx, ly);
+        start += sweep;
+      });
+      ctx.fillStyle = cssVar('--text');
+      ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(fmtMoney(total), cx, cy + 4);
+      ctx.fillStyle = cssVar('--text-muted');
+      ctx.font = '11px system-ui';
+      ctx.fillText('Total', cx, cy + 20);
+    }
 
     /* ============ Add Transaction UI ============ */
     const addOverlay = document.getElementById('addOverlay');
@@ -779,7 +1141,7 @@
 
     function openAdd() {
       currentType = 'income';
-      selectedCat = CATS.income[0].key;
+      selectedCat = getCats('income')[0]?.key;
       txDate.value = new Date().toISOString().slice(0,10);
       txAmount.value = ''; txNote.value = '';
       updateSegType(); renderCats();
@@ -796,21 +1158,41 @@
     }
     segBtns.forEach(b => b.addEventListener('click', () => {
       currentType = b.dataset.type;
-      selectedCat = CATS[currentType][0].key;
+      selectedCat = getCats(currentType)[0]?.key;
       updateSegType(); renderCats();
       haptic(10);
     }));
 
     function renderCats() {
       catGrid.innerHTML = '';
-      CATS[currentType].forEach(c => {
+      getCats(currentType).forEach(c => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `cat-btn ${c.key === selectedCat ? 'active' : ''}`;
-        btn.innerHTML = `<div class="emoji">${c.emoji}</div><div>${c.label}</div>`;
-        btn.addEventListener('click', () => { selectedCat = c.key; renderCats(); haptic(10); });
+        btn.className = `cat-btn ${c.key === selectedCat ? 'active' : ''} ${c.custom ? 'custom' : ''}`;
+        btn.innerHTML = `<div class="emoji">${c.emoji}</div><div>${c.label}</div>
+          ${c.custom ? '<div class="cat-del" data-key="${c.key}">×</div>' : ''}`;
+        // delegate delete instead of inline to avoid template literal key issue
+        btn.addEventListener('click', (e) => {
+          if (e.target.classList.contains('cat-del') || e.target.closest('.cat-del')) {
+            e.stopPropagation();
+            deleteCustomCategory(currentType, c.key);
+            return;
+          }
+          selectedCat = c.key;
+          renderCats();
+          haptic(10);
+        });
         catGrid.appendChild(btn);
       });
+    }
+
+    function deleteCustomCategory(type, key) {
+      if (!confirm('Remove this custom category? Transactions using it will keep the name as text.')) return;
+      state.customCategories[type] = (state.customCategories[type] || []).filter(c => c.key !== key);
+      save();
+      renderCats();
+      render();
+      haptic([20, 40, 20]);
     }
 
     saveTx.addEventListener('click', () => {
@@ -887,6 +1269,98 @@
     currencySel.value = state.currency;
     currencySel.addEventListener('change', () => { state.currency = currencySel.value; save(); render(); haptic(10); });
 
+    /* ============ Custom Category Dialog ============ */
+    const catOverlay = document.getElementById('catOverlay');
+    const closeCat = document.getElementById('closeCat');
+    const btnManageCats = document.getElementById('btnManageCats');
+    const newCatName = document.getElementById('newCatName');
+    const newCatType = document.getElementById('newCatType');
+    const btnAddCat = document.getElementById('btnAddCat');
+    const emojiPicker = document.getElementById('emojiPicker');
+    const customCatsList = document.getElementById('customCatsList');
+
+    function openCatDialog() {
+      selectedEmoji = '🏷️';
+      newCatName.value = '';
+      renderEmojis();
+      renderCustomCatsList();
+      catOverlay.classList.add('open');
+      haptic(10);
+    }
+    function closeCatDialog() { catOverlay.classList.remove('open'); }
+
+    function renderEmojis() {
+      emojiPicker.innerHTML = '';
+      EMOJIS.forEach(em => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `seg-btn ${em === selectedEmoji ? 'active' : ''}`;
+        b.textContent = em;
+        b.style.padding = '8px';
+        b.style.fontSize = '1.2rem';
+        b.addEventListener('click', () => { selectedEmoji = em; renderEmojis(); haptic(10); });
+        emojiPicker.appendChild(b);
+      });
+    }
+
+    function renderCustomCatsList() {
+      customCatsList.innerHTML = '';
+      ['income','expense'].forEach(type => {
+        const cats = state.customCategories[type] || [];
+        if (!cats.length) return;
+        const h = document.createElement('div');
+        h.style.fontSize = '0.75rem';
+        h.style.color = 'var(--text-muted)';
+        h.style.textTransform = 'uppercase';
+        h.style.letterSpacing = '0.5px';
+        h.style.marginBottom = '6px';
+        h.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+        customCatsList.appendChild(h);
+        cats.forEach(c => {
+          const row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.alignItems = 'center';
+          row.style.gap = '10px';
+          row.style.padding = '8px 12px';
+          row.style.background = 'var(--glass)';
+          row.style.border = '1px solid var(--border)';
+          row.style.borderRadius = '12px';
+          row.style.marginBottom = '8px';
+          row.innerHTML = `<div style="font-size:1.2rem">${c.emoji}</div>
+            <div style="flex:1;font-size:0.88rem;color:var(--text)">${escapeHtml(c.label)}</div>
+            <button class="btn btn-danger" style="padding:6px 10px;font-size:0.75rem" data-key="${c.key}" data-type="${type}">Delete</button>`;
+          customCatsList.appendChild(row);
+        });
+      });
+      customCatsList.querySelectorAll('button[data-key]').forEach(b => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteCustomCategory(b.dataset.type, b.dataset.key);
+        });
+      });
+    }
+
+    btnManageCats.addEventListener('click', openCatDialog);
+    closeCat.addEventListener('click', closeCatDialog);
+    catOverlay.addEventListener('click', (e) => { if (e.target === catOverlay) closeCatDialog(); });
+    btnAddCat.addEventListener('click', () => {
+      const name = newCatName.value.trim();
+      if (!name) { newCatName.focus(); haptic([20]); return; }
+      const type = newCatType.value;
+      const key = 'custom_' + Date.now();
+      if (!state.customCategories[type]) state.customCategories[type] = [];
+      state.customCategories[type].push({key, label: name, emoji: selectedEmoji, custom: true});
+      save();
+      newCatName.value = '';
+      selectedEmoji = '🏷️';
+      renderEmojis();
+      renderCustomCatsList();
+      renderCats();
+      haptic([10, 30, 10]);
+    });
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCatDialog(); });
+
     /* ============ Backup / Restore ============ */
     function download(filename, text, mime) {
       const blob = new Blob([text], { type: mime });
@@ -904,7 +1378,8 @@
         exportedAt: new Date().toISOString(),
         currency: state.currency,
         theme: state.theme,
-        transactions: state.transactions
+        transactions: state.transactions,
+        customCategories: state.customCategories
       };
       download('lkr_budget_backup.json', JSON.stringify(payload, null, 2), 'application/json');
     });
@@ -919,6 +1394,7 @@
           state.transactions = parsed.transactions;
           if (parsed.currency) state.currency = parsed.currency;
           if (parsed.theme) state.theme = parsed.theme;
+          if (parsed.customCategories) state.customCategories = parsed.customCategories;
           currencySel.value = state.currency;
           save(); applyTheme(); render();
           haptic([10, 30, 10]);
@@ -966,7 +1442,7 @@
             const cat = (cols[idx.category] || '').trim();
             const date = (cols[idx.date] || '').trim();
             const note = (cols[idx.note] || '').trim();
-            let normCat = CATS[type].find(c => c.label.toLowerCase() === cat.toLowerCase() || c.key === cat)?.key || (CATS[type][0]?.key || 'other');
+            let normCat = getCats(type).find(c => c.label.toLowerCase() === cat.toLowerCase() || c.key === cat)?.key || (getCats(type)[0]?.key || 'other');
             added.push({type, amount, category: normCat, note, date});
           }
           if (!added.length) throw new Error('No valid transactions found');
