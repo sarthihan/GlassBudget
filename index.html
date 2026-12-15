@@ -119,7 +119,6 @@
     button {
       font: inherit; color: inherit; background: none; border: none;
       cursor: pointer; padding: 0; outline: none;
-      type: button;
     }
     input, select, textarea {
       font: inherit; color: var(--text); background: var(--surface);
@@ -1068,7 +1067,7 @@
         if (t.type === 'income') incByMonth[m] = (incByMonth[m]||0) + t.amount;
         else expByMonth[m] = (expByMonth[m]||0) + t.amount;
       });
-      const allVals = months.map(m => incByMonth[m]||0 + (expByMonth[m]||0));
+      const allVals = months.map(m => (incByMonth[m] || 0) + (expByMonth[m] || 0));
       const max = Math.max(...allVals, 1);
       const pad = 50, bottom = h - 40, top = 20, left = 40, right = w - 20;
       const stepX = (right - left) / (months.length - 1 || 1);
@@ -1354,20 +1353,18 @@
       haptic([10, 30]);
     });
 
-    btnForceRefresh.addEventListener('click', () => {
+    btnForceRefresh.addEventListener('click', async () => {
       hideUpdateToast();
       if ('caches' in window) {
-        caches.keys().then(keys => {
-          keys.forEach(key => caches.delete(key));
-        });
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(key => caches.delete(key)));
+        } catch (e) { console.error('Cache clear failed', e); }
       }
       if (swRegistration) {
-        swRegistration.unregister().then(() => {
-          location.reload();
-        });
-      } else {
-        location.reload();
+        await swRegistration.unregister();
       }
+      location.reload();
     });
 
     autoUpdateToggle.addEventListener('click', () => {
@@ -1615,12 +1612,10 @@
       installToast.classList.remove('show');
     });
 
-    /* ============ Service Worker / Updates ============ */
-    initUpdates();
-
     /* ============ Boot ============ */
     load();
     applyTheme();
+    initUpdates();
     render();
   </script>
 </body>
