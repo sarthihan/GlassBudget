@@ -12,6 +12,12 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Cpath d='M40 30 L60 30 L50 46 Z' fill='%2300f2a3'/%3E%3Crect x='35' y='56' width='30' height='14' rx='4' fill='%237c5cff'/%3E%3C/svg%3E" />
   <title>LKR Budget — Glass Budgeting</title>
   <style>
+    /* ============ SVG Icon System ============ */
+    .svg-icon { width: 24px; height: 24px; display: block; }
+    .svg-icon path { fill: currentColor; }
+    .svg-icon-sm { width: 20px; height: 20px; display: block; }
+    .svg-icon-sm path { fill: currentColor; }
+
     /* ============ Design Tokens ============ */
     :root {
       --bg: #000000;
@@ -398,12 +404,20 @@
   <div id="app">
     <header>
       <div class="brand">
-        <div class="mark">💸</div>
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-label="Budget">
+          <rect width="24" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 7 L18 7 L15 12 Z" fill="currentColor"/>
+          <rect x="9" y="14" width="6" height="3" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
         <div>LKR Budget</div>
       </div>
       <div class="header-actions">
-        <button id="themeBtn" title="Change theme" class="btn btn-ghost" style="padding:8px 12px; font-size:0.9rem;border-radius:10px">🌓</button>
-        <button id="menuBtn" title="Settings" class="btn btn-ghost" style="padding:8px 12px; font-size:1.2rem">⚙️</button>
+        <button id="themeBtn" title="Change theme" class="btn btn-ghost" style="padding:8px 12px; border-radius:10px">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.42-.07-.84-.15-1.25l-1.58 1.58c-.28-.27-.66-.44-1.07-.44-.6 0-1.1.3-1.41.71l-1.72-1.72c-.41-.31-.95-.48-1.5-.48-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.55-.17-1.08-.48-1.5l-1.72 1.72c.41.31.71.81.71 1.41 0 .41-.17.79-.44 1.07l1.58 1.58c.41.08.83.15 1.25.15 4.97 0 9-4.03 9-9s-4.03-9-9-9z"/></svg>
+        </button>
+        <button id="menuBtn" title="Settings" class="btn btn-ghost" style="padding:8px 12px; font-size:1.2rem">
+          <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.13-.22-.33-.34-.58-.34H17c-.25 0-.52.11-.68.29L13.38 9H9.63L8.68 5.29c-.16-.18-.43-.29-.68-.29H7c-.25 0-.45.12-.58.34l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.66-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.13.22.33.34.58.34H7c.25 0 .52-.11.68-.29l1.75-3.03 1.75 3.03c.16.18.43.29.68.29h5.36c.25 0 .52-.11.68-.29l2-3.46c.12-.22.07-.49-.12-.64l-2.12-1.65z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -441,11 +455,11 @@
 
         <div class="quick-actions">
           <div class="q-btn q-add" id="openAdd">
-            <div class="dot">+</div>
+            <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
             <div>Add Transaction</div>
           </div>
           <div class="q-btn q-history" id="openTx">
-            <div class="dot">📋</div>
+            <svg class="svg-icon-sm" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
             <div>All Transactions</div>
           </div>
         </div>
@@ -624,10 +638,22 @@
     <button id="fab">+</button>
 
     <nav id="bottom-nav">
-      <div class="nav-item active" data-section="dash"><div class="icon">🏠</div><div>Home</div></div>
-      <div class="nav-item" data-section="tx"><div class="icon">📜</div><div>Activity</div></div>
-      <div class="nav-item" data-section="charts"><div class="icon">📊</div><div>Charts</div></div>
-      <div class="nav-item" data-section="settings"><div class="icon">⚙️</div><div>Settings</div></div>
+      <div class="nav-item active" data-section="dash">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <div>Home</div>
+      </div>
+      <div class="nav-item" data-section="tx">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+        <div>Activity</div>
+      </div>
+      <div class="nav-item" data-section="charts">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-4-4 1.41-1.41L11 13.17l6.59-6.59L18 8.59l-7 7z"/></svg>
+        <div>Charts</div>
+      </div>
+      <div class="nav-item" data-section="settings">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.13-.22-.33-.34-.58-.34H17c-.25 0-.52.11-.68.29L13.38 9H9.63L8.68 5.29c-.16-.18-.43-.29-.68-.29H7c-.25 0-.45.12-.58.34l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.66-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.13.22.33.34.58.34H7c.25 0 .52-.11.68-.29l1.75-3.03 1.75 3.03c.16.18.43.29.68.29h5.36c.25 0 .52-.11.68-.29l2-3.46c.12-.22.07-.49-.12-.64l-2.12-1.65z"/></svg>
+        <div>Settings</div>
+      </div>
     </nav>
 
     <!-- Add Transaction Sheet -->
@@ -1246,12 +1272,17 @@
       const nav = document.querySelector(`.nav-item[data-section="${id}"]`);
       if (nav) nav.classList.add('active');
       render();
+      // Re-render charts when the Charts tab becomes visible (canvas needs dimensions)
+      if (id === 'charts') {
+        setTimeout(() => renderCharts(), 50);
+      }
     }
     document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => showSection(n.dataset.section)));
     document.getElementById('openAdd').addEventListener('click', openAdd);
     document.getElementById('fab').addEventListener('click', openAdd);
     document.getElementById('openTx').addEventListener('click', () => showSection('tx'));
     document.getElementById('viewAllTx').addEventListener('click', () => showSection('tx'));
+    document.getElementById('menuBtn').addEventListener('click', () => showSection('settings'));
 
     /* filters */
     document.getElementById('filterAll').addEventListener('click', () => { currentFilter='all'; setFilterActive('filterAll'); render(); });
